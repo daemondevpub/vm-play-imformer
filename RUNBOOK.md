@@ -161,7 +161,7 @@ If `play_store_app_added` and `play_store_app_removed` are both listed as
 Category **Utility**, sub-option **Default**. Name exactly as above. Language
 **English (US)**. Header and footer empty, no buttons.
 
-`play_store_app_added` body (should read **110/1048**):
+`play_store_app_added` body (should read **163/1048**):
 
 ```
 📱 *PLAY STORE UPDATE - ADDED*
@@ -171,10 +171,12 @@ Category **Utility**, sub-option **Default**. Name exactly as above. Language
 
 ✅ Added: *{{4}}* ({{5}})
 
-🕐 {{6}} IST
+https://play.google.com/store/apps/details?id={{6}}
+
+🕐 {{7}} IST
 ```
 
-`play_store_app_removed` body (should read **114/1048**):
+`play_store_app_removed` body (should read **167/1048**):
 
 ```
 📱 *PLAY STORE UPDATE - REMOVED*
@@ -184,11 +186,20 @@ Category **Utility**, sub-option **Default**. Name exactly as above. Language
 
 ❌ Removed: *{{4}}* ({{5}})
 
-🕐 {{6}} IST
+https://play.google.com/store/apps/details?id={{6}}
+
+🕐 {{7}} IST
 ```
 
 Samples for both: `VASU COMPANY LLC`, `12`, `13`, `Vasu App Name`,
-`com.vasu.app`, `2:51 PM` — swapping `12` and `13` for the removed one.
+`com.vasu.app`, `com.vasu.app`, `2:51 PM` — swapping `12` and `13` for the
+removed one. Note the package name appears twice: once shown in brackets, once
+completing the store link.
+
+Variable numbers must stay ascending through the body. The fixed part of the
+URL lives in the template and only the package travels as a parameter, because
+a whole URL would exceed the 60 character parameter cap and be truncated into a
+broken link.
 
 If Meta warns the category does not match and suggests Marketing, keep
 **Utility** and continue. Marketing messages can be throttled and opted out of,

@@ -25,8 +25,18 @@ export function sanitizeParam(value) {
 
 /**
  * Builds the template name and ordered parameters for one event.
- * Parameter order matches both approved templates:
- * developer, count before, count after, app name, package name, IST time.
+ *
+ * Parameter order matches both approved templates, and must stay ascending in
+ * the template body because Meta validates that variables are sequential:
+ *
+ *   1 developer, 2 count before, 3 count after, 4 app name, 5 package name,
+ *   6 package name again, 7 IST time.
+ *
+ * Six repeats the package because the template completes a store URL with it:
+ *   https://play.google.com/store/apps/details?id={{6}}
+ * Only the package travels as a parameter; the fixed prefix lives in the
+ * template. A whole URL would exceed MAX_PARAM_LENGTH and be truncated, which
+ * would quietly produce a broken link.
  */
 export function buildMessage({ event, now, templateAdded, templateRemoved }) {
   const templateName = event.type === 'added' ? templateAdded : templateRemoved;
@@ -38,6 +48,7 @@ export function buildMessage({ event, now, templateAdded, templateRemoved }) {
       sanitizeParam(event.countBefore),
       sanitizeParam(event.countAfter),
       sanitizeParam(event.appName || event.packageName),
+      sanitizeParam(event.packageName),
       sanitizeParam(event.packageName),
       sanitizeParam(formatIstTime(now)),
     ],

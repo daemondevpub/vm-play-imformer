@@ -60,6 +60,7 @@ test('builds the added message', () => {
     '13',
     'Vasu App Name',
     'com.vasu.app',
+    'com.vasu.app',
     '2:51 PM',
   ]);
 });
@@ -117,4 +118,45 @@ test('falls back to the package name when the app name is unusable', () => {
     ...templates,
   });
   assert.equal(message.params[3], 'com.vasu.app');
+});
+
+test('carries the package a second time to complete the store URL', () => {
+  const message = buildMessage({
+    event: {
+      type: 'added',
+      packageName: 'com.vasu.app',
+      appName: 'Vasu App Name',
+      developer: 'VASU COMPANY LLC',
+      countBefore: 0,
+      countAfter: 1,
+    },
+    now,
+    ...templates,
+  });
+
+  // The template builds the link as .../details?id={{6}}, so parameter six
+  // must be the bare package name, never a whole URL.
+  assert.equal(message.params[5], 'com.vasu.app');
+  assert.equal(message.params[6], '2:51 PM', 'the time stays last');
+});
+
+test('a long package name is never truncated out of the store URL', () => {
+  // A whole URL would blow MAX_PARAM_LENGTH; a package name must not.
+  const packageName = `com.studio.${'averylongsegment'.repeat(2)}.app`;
+  const message = buildMessage({
+    event: {
+      type: 'added',
+      packageName,
+      appName: 'App',
+      developer: 'Dev',
+      countBefore: 0,
+      countAfter: 1,
+    },
+    now,
+    ...templates,
+  });
+
+  assert.equal(packageName.length, 47, 'guard: this fixture must stay under the cap');
+  assert.equal(message.params[5], packageName);
+  assert.doesNotMatch(message.params[5], /\.\.\.$/);
 });
