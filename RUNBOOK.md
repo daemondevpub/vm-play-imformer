@@ -150,6 +150,41 @@ click **Claim test number**. When the panel fills in, copy both:
 - **Phone Number ID** — goes in the `META_PHONE_NUMBER_ID` secret
 - **WhatsApp Business account ID** — needed to find the right account below
 
+### 1b. Register the number for Cloud API
+
+**Do this even though the console does not ask for it.** A freshly claimed test
+number is verified but often not registered for Cloud API messaging, and the
+console's own "Send message" button fails to register it, reporting:
+
+```
+There was a problem registering +1 (555) ...
+Unsupported post request. Object with ID '...' does not exist, cannot be
+loaded due to missing permissions, or does not support this operation.
+```
+
+That message is misleading. The number exists and reads fine; it simply cannot
+send. The giveaway is `platform_type: NOT_APPLICABLE` instead of `CLOUD_API`.
+
+Check it, replacing the id with the new one:
+
+```bash
+read -s "T?Paste permanent token: "; echo; curl -s -H "Authorization: Bearer $T" "https://graph.facebook.com/v25.0/<PHONE_NUMBER_ID>?fields=display_phone_number,platform_type,throughput,code_verification_status" | python3 -m json.tool
+```
+
+If `platform_type` is not `CLOUD_API`, register it. The PIN is the number's
+two-step verification PIN: choose six digits and keep them somewhere private,
+because re-registering later with a different PIN fails.
+
+```bash
+read -s "T?Paste permanent token: "; echo; read -s "P?Choose a 6-digit PIN: "; echo; curl -s -X POST "https://graph.facebook.com/v25.0/<PHONE_NUMBER_ID>/register" -H "Authorization: Bearer $T" -H "Content-Type: application/json" -d "{\"messaging_product\":\"whatsapp\",\"pin\":\"$P\"}" | python3 -m json.tool
+```
+
+Expect `{"success": true}`. Re-run the check: `platform_type` should now be
+`CLOUD_API` and `throughput.level` `STANDARD`.
+
+> The PIN is a credential. Never record it in this repository, which is public.
+> Keep it with your other secrets.
+
 ### 2. Check the templates
 
 Open [Message templates](https://business.facebook.com/wa/manage/message-templates)
