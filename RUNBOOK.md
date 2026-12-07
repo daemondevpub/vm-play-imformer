@@ -123,6 +123,112 @@ Expected. GitHub's scheduler is best effort and drops runs under load. Measured
 
 ---
 
+## Recovering a reclaimed test number
+
+Meta's test phone number is a development resource and can be reclaimed without
+notice. When it happens, every send fails with:
+
+```
+Object with ID '...' does not exist, cannot be loaded due to missing
+permissions, or does not support this operation   (code 100)
+```
+
+and the API Setup page shows **"No phone numbers available for this app."**
+
+Detection keeps working throughout and alerts queue rather than being lost, so
+nothing is missed once sends are restored.
+
+Work through these in order. Claiming a number may also create a **new**
+WhatsApp Business Account, which is why the templates and asset assignment have
+to be redone.
+
+### 1. Claim a new test number
+
+On [API Setup](https://developers.facebook.com/apps/1392401916192323/use_cases/customize/api-testing-v2/?product_route=whatsapp-business),
+click **Claim test number**. When the panel fills in, copy both:
+
+- **Phone Number ID** — goes in the `META_PHONE_NUMBER_ID` secret
+- **WhatsApp Business account ID** — needed to find the right account below
+
+### 2. Check the templates
+
+Open [Message templates](https://business.facebook.com/wa/manage/message-templates)
+and select the new test account in the picker at the top right.
+
+If `play_store_app_added` and `play_store_app_removed` are both listed as
+**Active**, skip to step 3. Otherwise recreate the missing ones:
+
+Category **Utility**, sub-option **Default**. Name exactly as above. Language
+**English (US)**. Header and footer empty, no buttons.
+
+`play_store_app_added` body (should read **110/1048**):
+
+```
+📱 *PLAY STORE UPDATE - ADDED*
+
+🏢 *{{1}}*
+📊 App Count: {{2}} → {{3}}
+
+✅ Added: *{{4}}* ({{5}})
+
+🕐 {{6}} IST
+```
+
+`play_store_app_removed` body (should read **114/1048**):
+
+```
+📱 *PLAY STORE UPDATE - REMOVED*
+
+🏢 *{{1}}*
+📊 App Count: {{2}} → {{3}}
+
+❌ Removed: *{{4}}* ({{5}})
+
+🕐 {{6}} IST
+```
+
+Samples for both: `VASU COMPANY LLC`, `12`, `13`, `Vasu App Name`,
+`com.vasu.app`, `2:51 PM` — swapping `12` and `13` for the removed one.
+
+If Meta warns the category does not match and suggests Marketing, keep
+**Utility** and continue. Marketing messages can be throttled and opted out of,
+which would silently drop alerts.
+
+### 3. Assign the new account to the system user
+
+[Business Settings → System users](https://business.facebook.com/latest/settings/system_users)
+→ **Listing Watcher** → **Assign assets** → **WhatsApp accounts** → the new test
+account → **Full control** → Save.
+
+The Assigned assets tab must afterwards list both the app and the new WhatsApp
+account. Missing this gives a permissions error on every send.
+
+### 4. Re-verify the recipients
+
+A new test number starts with an empty recipient list. On API Setup, open the
+**Recipient** dropdown → **Manage phone number list**, and add both numbers in
+full international form, digits only. Each receives a code on WhatsApp that must
+be entered.
+
+### 5. Prove it works before touching GitHub
+
+On API Setup click **Generate token** (temporary, 24 hours), pick a recipient,
+leave the message as Hello World, and **Send message**. Confirm it arrives.
+Repeat for the second recipient.
+
+### 6. Update the secret
+
+Set [`META_PHONE_NUMBER_ID`](https://github.com/daemondevpub/vm-play-imformer/settings/secrets/actions)
+to the new Phone Number ID.
+
+Leave this until last. While templates are still In review, runs fail with error
+132001 and retry; that is harmless but noisy.
+
+### 7. Confirm
+
+The next run should go green and deliver whatever queued up. Check the
+[Actions tab](https://github.com/daemondevpub/vm-play-imformer/actions).
+
 ## Occasional maintenance
 
 **Adding a third recipient.** Meta's test number allows 5. Verify the number on
